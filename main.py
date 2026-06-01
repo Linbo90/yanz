@@ -1,6 +1,6 @@
 import os
 import logging
-import psycopg2
+import psycopg
 
 from telegram import (
     Update,
@@ -27,7 +27,10 @@ GROUP_ID = -1002578064977
 CORRECT_ANSWER = "20"
 
 # PostgreSQL
-conn = psycopg2.connect(DATABASE_URL)
+conn = psycopg.connect(
+    DATABASE_URL,
+    sslmode="require"
+)
 conn.autocommit = True
 cur = conn.cursor()
 
