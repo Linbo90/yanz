@@ -25,20 +25,15 @@ logger = logging.getLogger(__name__)
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 DATABASE_URL = os.getenv("DATABASE_URL")
 
-# 你的群组 ID
 GROUP_ID = -1002578064977
-
-# 正确答案
 CORRECT_ANSWER = "20"
 
-# 按钮
 keyboard = InlineKeyboardMarkup([
     [InlineKeyboardButton("30", callback_data="30")],
     [InlineKeyboardButton("60", callback_data="60")],
     [InlineKeyboardButton("20", callback_data="20")],
 ])
 
-# 全开权限：用于解除禁言
 FULL_PERMISSIONS = ChatPermissions(
     can_send_messages=True,
     can_send_audios=True,
@@ -55,7 +50,6 @@ FULL_PERMISSIONS = ChatPermissions(
     can_pin_messages=False,
 )
 
-# 全禁权限：用于禁言
 NO_PERMISSIONS = ChatPermissions(
     can_send_messages=False,
     can_send_audios=False,
@@ -125,7 +119,7 @@ async def join_request(update: Update, context: ContextTypes.DEFAULT_TYPE):
             text=(
                 "🔐 入群验证\n\n"
                 "为了防止垃圾信息，我们需要确认您不是机器人。\n\n"
-                "请在24小时内完成验证便可加入 @GBJL88\n\n"
+                "请在1小时内完成验证便可加入 @GBJL88\n\n"
                 "15+5=？"
             ),
             reply_markup=keyboard
@@ -167,16 +161,14 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     "❌ 回答错误\n\n"
                     "请重新选择正确答案\n\n"
                     "为了防止垃圾信息，我们需要确认您不是机器人。\n\n"
-                    "请在24小时内完成验证便可加入 @GBJL88\n\n"
+                    "请在1小时内完成验证便可加入 @GBJL88\n\n"
                     "15+5=？"
                 ),
                 reply_markup=keyboard
             )
             return
 
-        # 答对了
         if status == "pending":
-            # 正常情况：还在等待审核，直接批准入群
             try:
                 await context.bot.approve_chat_join_request(
                     chat_id=chat_id,
@@ -205,7 +197,6 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 )
 
         elif status == "muted":
-            # 已经超时自动放行并禁言，现在答对后解除禁言
             try:
                 await context.bot.restrict_chat_member(
                     chat_id=chat_id,
@@ -257,10 +248,6 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             pass
 
 async def check_expired_users(context: ContextTypes.DEFAULT_TYPE):
-    """
-    每隔一段时间检查一次：
-    24小时内没完成验证的用户，自动同意进群并禁言
-    """
     try:
         conn = get_db_connection()
         cur = conn.cursor()
@@ -269,20 +256,18 @@ async def check_expired_users(context: ContextTypes.DEFAULT_TYPE):
             SELECT user_id, chat_id
             FROM join_requests
             WHERE status='pending'
-              AND created_at < NOW() - INTERVAL '24 hours'
+              AND created_at < NOW() - INTERVAL '1 hours'
         """)
 
         rows = cur.fetchall()
 
         for user_id, chat_id in rows:
             try:
-                # 先同意入群
                 await context.bot.approve_chat_join_request(
                     chat_id=chat_id,
                     user_id=user_id
                 )
 
-                # 再禁言
                 await context.bot.restrict_chat_member(
                     chat_id=chat_id,
                     user_id=user_id,
@@ -331,8 +316,8 @@ def main():
     if app.job_queue is not None:
         app.job_queue.run_repeating(
             check_expired_users,
-            interval=300,   # 每 5 分钟检查一次
-            first=60        # 启动 60 秒后第一次执行
+            interval=300,
+            first=60
         )
     else:
         logger.warning("JobQueue 不可用，超时检查不会自动运行。")
