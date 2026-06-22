@@ -101,7 +101,7 @@ async def send_verification_dm(context: ContextTypes.DEFAULT_TYPE, user_chat_id:
         text=(
             "🔐 入群验证\n\n"
             "为了防止垃圾信息，我们需要确认您不是机器人。\n\n"
-            "请在24小时内完成验证便可加入 @GBJL88\n\n"
+            "请在1小时内完成验证便可加入 @GBJL88\n\n"
             "15+5=？"
         ),
         reply_markup=KEYBOARD,
@@ -165,7 +165,7 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                             "❌ 回答错误\n\n"
                             "请重新选择正确答案\n\n"
                             "为了防止垃圾信息，我们需要确认您不是机器人。\n\n"
-                            "请在24小时内完成验证便可加入 @GBJL88\n\n"
+                            "请在1小时内完成验证便可加入 @GBJL88\n\n"
                             "15+5=？"
                         ),
                         reply_markup=KEYBOARD,
@@ -246,7 +246,7 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def check_expired_users(context: ContextTypes.DEFAULT_TYPE):
     """
-    扫描所有超过 24 小时仍未验证的申请：
+    扫描所有超过 1 小时仍未验证的申请：
     先批准入群，再禁言。
     """
     try:
@@ -257,7 +257,7 @@ async def check_expired_users(context: ContextTypes.DEFAULT_TYPE):
                     SELECT user_id, chat_id
                     FROM join_requests
                     WHERE status='pending'
-                      AND created_at < NOW() - INTERVAL '24 hours'
+                      AND created_at < NOW() - INTERVAL '1 hours'
                     """
                 )
                 rows = cur.fetchall()
